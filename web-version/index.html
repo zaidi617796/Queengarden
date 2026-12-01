@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Queen Garden — Puzzle Game</title>
+<style>
+  :root{
+    --emerald:#003B2F;
+    --mint:#C8F2E4;
+    --crimson:#F21D24;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--emerald);
+    color:var(--mint);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+  /* ---- Motion Flow background ribbons (theme colours only) ---- */
+  .flow{position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:0;opacity:.55}
+  .flow.a{width:55vw;height:55vw;min-width:340px;min-height:340px;background:radial-gradient(circle at 35% 35%, rgba(200,242,228,.34), rgba(200,242,228,0) 65%);top:-14vw;right:-12vw;animation:drift1 16s ease-in-out infinite alternate}
+  .flow.b{width:48vw;height:48vw;min-width:300px;min-height:300px;background:radial-gradient(circle at 60% 60%, rgba(242,29,36,.30), rgba(242,29,36,0) 65%);bottom:-16vw;left:-10vw;animation:drift2 20s ease-in-out infinite alternate}
+  .flow.c{width:34vw;height:34vw;min-width:220px;min-height:220px;background:radial-gradient(circle at 50% 50%, rgba(200,242,228,.18), rgba(200,242,228,0) 70%);top:42%;left:56%;animation:drift1 24s ease-in-out infinite alternate-reverse}
+  @keyframes drift1{from{transform:translate(0,0) rotate(0deg) scale(1)}to{transform:translate(-4vw,5vh) rotate(24deg) scale(1.12)}}
+  @keyframes drift2{from{transform:translate(0,0) rotate(0deg) scale(1.05)}to{transform:translate(5vw,-4vh) rotate(-18deg) scale(.94)}}
+
+  .wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:18px 14px 30px}
+  .view{display:none;flex-direction:column;align-items:center}
+  .view.show{display:flex}
+
+  /* ---- Header / brand ---- */
+  header{text-align:center;padding:8px 0 4px}
+  .crown-top{font-size:42px;line-height:1;filter:drop-shadow(0 4px 10px rgba(242,29,36,.45))}
+  h1.title{font-size:clamp(38px,10vw,58px);font-weight:900;letter-spacing:2px;line-height:1.05;margin-top:2px}
+  h1.title .w{color:var(--mint)}
+  h1.title .r{color:var(--crimson)}
+  .tagline{margin-top:6px;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:rgba(200,242,228,.75)}
+  .rule-line{width:120px;height:3px;border-radius:2px;background:var(--crimson);margin:12px auto 2px}
+  h2.screen-title{font-size:26px;font-weight:900;letter-spacing:1px;text-align:center}
+  h2.screen-title .red{color:var(--crimson)}
+
+  /* ---- Home: difficulty cards ---- */
+  .diffs{display:flex;flex-direction:column;gap:12px;width:min(94vw,440px);margin-top:20px}
+  .diff-card{display:flex;align-items:center;gap:14px;background:rgba(200,242,228,.08);border:2px solid rgba(200,242,228,.35);border-radius:18px;padding:16px 18px;cursor:pointer;transition:all .15s;text-align:left;width:100%;font-family:inherit;color:var(--mint)}
+  .diff-card:active{transform:scale(.98)}
+  .diff-card .ico{font-size:32px;line-height:1}
+  .diff-card .info{flex:1}
+  .diff-card .name{font-size:22px;font-weight:900;letter-spacing:.5px}
+  .diff-card .sub{font-size:13px;color:rgba(200,242,228,.75);margin-top:2px}
+  .diff-card .prog{font-size:13px;font-weight:800;color:var(--mint);background:rgba(200,242,228,.12);border:1px solid rgba(200,242,228,.35);padding:6px 10px;border-radius:999px;white-space:nowrap}
+  .diff-card .prog.full{background:var(--crimson);border-color:var(--crimson);color:#fff}
+  .total-line{margin-top:16px;font-size:13.5px;color:rgba(200,242,228,.8);letter-spacing:.4px;text-align:center}
+
+  /* ---- Gardens grid ---- */
+  .gardens{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(94vw,440px);margin-top:18px}
+  .garden-card{border-radius:16px;padding:14px 12px;border:2px solid rgba(200,242,228,.35);background:rgba(200,242,228,.08);color:var(--mint);cursor:pointer;font-family:inherit;text-align:left;transition:all .15s}
+  .garden-card:active{transform:scale(.97)}
+  .garden-card .g-name{font-size:17px;font-weight:900}
+  .garden-card .g-sub{font-size:12.5px;color:rgba(200,242,228,.75);margin-top:2px}
+  .garden-card .g-state{font-size:13px;font-weight:800;margin-top:8px}
+  .garden-card.current{border-color:var(--crimson);box-shadow:0 8px 22px rgba(242,29,36,.25)}
+  .garden-card.done .g-state{color:var(--mint)}
+  .garden-card.locked{opacity:.42;cursor:not-allowed}
+  .backbtn{align-self:flex-start;background:none;border:none;color:var(--mint);font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;padding:6px 2px;letter-spacing:.3px}
+  .backbtn:active{opacity:.7}
+
+  /* ---- Home stage: mascot, banner, slider (difficulty-themed, 0.3s transitions) ---- */
+  .home-bg{position:fixed;inset:0;z-index:-1;opacity:0;transition:opacity .3s ease;pointer-events:none}
+  .bg-easy{background:radial-gradient(circle at 50% 30%, rgba(62,213,152,.35), rgba(62,213,152,0) 55%), linear-gradient(180deg,#0E5B3A 0%, #003B2F 72%)}
+  .bg-normal{background:radial-gradient(circle at 50% 30%, rgba(255,201,60,.32), rgba(255,201,60,0) 55%), linear-gradient(180deg,#7A5200 0%, #33270A 72%)}
+  .bg-hard{background:radial-gradient(circle at 50% 30%, rgba(242,29,36,.35), rgba(242,29,36,0) 55%), linear-gradient(180deg,#7A0E12 0%, #2E0505 72%)}
+  #viewHome.d-easy .bg-easy{opacity:1}
+  #viewHome.d-normal .bg-normal{opacity:1}
+  #viewHome.d-hard .bg-hard{opacity:1}
+  .stage{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+  .mascot-wrap{position:relative;width:230px;height:205px;display:flex;align-items:flex-start;justify-content:center}
+  .mascot{position:relative;width:196px;height:196px;transition:transform .3s ease}
+  .mascot-star{position:absolute;inset:0;clip-path:polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);transition:background .3s ease;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+  #viewHome.d-easy .mascot-star{background:linear-gradient(160deg,#5BE584,#1FA855)}
+  #viewHome.d-normal .mascot-star{background:linear-gradient(160deg,#FFE066,#FFB800)}
+  #viewHome.d-hard .mascot-star{background:linear-gradient(160deg,#FF7A72,#F21D24)}
+  .mascot-face{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:96px;height:96px;border-radius:50%;background:#FFE9D2;display:flex;align-items:center;justify-content:center;font-size:54px;box-shadow:inset 0 -6px 12px rgba(0,0,0,.08)}
+  .anim-bounce{animation:mbounce 1.6s ease-in-out infinite}
+  .anim-float{animation:mfloat 3.2s ease-in-out infinite}
+  .anim-shake{animation:mshake .45s ease-in-out infinite}
+  @keyframes mbounce{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-16px) scale(.97,1.04)}55%{transform:translateY(0) scale(1.05,.94)}70%{transform:translateY(-7px) scale(1,1)}}
+  @keyframes mfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  @keyframes mshake{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-4px) rotate(-2.5deg)}75%{transform:translateX(4px) rotate(2.5deg)}}
+  .particles{position:absolute;inset:0;pointer-events:none;overflow:visible}
+  .particle{position:absolute;bottom:44%;font-size:22px;opacity:0;animation:rise 2.3s ease-out forwards}
+  @keyframes rise{0%{transform:translateY(0) scale(.6) rotate(0deg);opacity:0}15%{opacity:1}100%{transform:translateY(-125px) scale(1.15) rotate(14deg);opacity:0}}
+  .banner{margin-top:2px;min-width:210px;text-align:center;color:#fff;font-size:24px;font-weight:900;letter-spacing:3px;padding:11px 34px;border-radius:14px;transition:background .3s ease;box-shadow:0 8px 0 rgba(0,0,0,.22), 0 14px 26px rgba(0,0,0,.3)}
+  #viewHome.d-easy .banner{background:#27AE60}
+  #viewHome.d-normal .banner{background:#FF9F1C}
+  #viewHome.d-hard .banner{background:#F21D24}
+  .slider-block{display:flex;flex-direction:column;align-items:center;margin-top:28px}
+  .slider{position:relative;width:min(78vw,340px);height:34px;border-radius:999px;background:rgba(200,242,228,.14);border:2px solid rgba(200,242,228,.45);touch-action:none;cursor:pointer}
+  .slider-fill{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:999px;transition:background .3s ease}
+  #viewHome.d-easy .slider-fill{background:#27AE60}
+  #viewHome.d-normal .slider-fill{background:#FF9F1C}
+  #viewHome.d-hard .slider-fill{background:#F21D24}
+  .slider-knob{position:absolute;top:50%;left:0%;width:46px;height:46px;border-radius:50%;transform:translate(-50%,-50%);border:4px solid #EAF7F1;box-shadow:0 6px 16px rgba(0,0,0,.4);transition:background .3s ease}
+  #viewHome.d-easy .slider-knob{background:#27AE60}
+  #viewHome.d-normal .slider-knob{background:#FF9F1C}
+  #viewHome.d-hard .slider-knob{background:#F21D24}
+  .slider.snapping .slider-knob,.slider.snapping .slider-fill{transition:left .25s ease, width .25s ease, background .3s ease}
+  .slider-hint{margin-top:12px;font-size:14px;font-weight:700;color:rgba(200,242,228,.85);letter-spacing:.3px}
+  .playbtn{margin-top:20px;font-size:26px;letter-spacing:2px;color:#fff;padding:15px 64px;border-radius:18px;transition:background .3s ease, transform .15s ease;box-shadow:0 10px 0 rgba(0,0,0,.22), 0 18px 32px rgba(0,0,0,.35)}
+  #viewHome.d-easy .playbtn{background:#27AE60}
+  #viewHome.d-normal .playbtn{background:#FF9F1C}
+  #viewHome.d-hard .playbtn{background:#F21D24}
+
+  /* ---- Game: slim status line ---- */
+  .statusline{display:flex;align-items:center;gap:10px;width:min(94vw,500px);margin:6px 0 10px;font-size:14px;font-weight:700;color:rgba(200,242,228,.92);flex-wrap:wrap}
+  .statusline .where{font-weight:900;color:var(--mint)}
+  .statusline .sp{flex:1}
+  .statusline .item{white-space:nowrap}
+  .statusline .item b{color:var(--mint)}
+  .msgline{display:none;width:min(94vw,500px);margin:0 0 10px;background:var(--crimson);color:#fff;font-size:14px;font-weight:700;line-height:1.4;padding:9px 13px;border-radius:12px;text-align:center}
+  .msgline.show{display:block;animation:pop .2s ease-out}
+  .winstars{font-size:34px;letter-spacing:6px;margin:6px 0 2px}
+  .winstars .on{color:var(--crimson)}
+  .winstars .off{color:rgba(0,59,47,.22)}
+  .modebar{display:flex;background:rgba(200,242,228,.10);border:1px solid rgba(200,242,228,.35);border-radius:999px;padding:4px;gap:4px;margin:0 0 10px}
+  .modebtn{border:none;background:transparent;color:var(--mint);font-weight:800;font-size:14.5px;padding:8px 22px;border-radius:999px;cursor:pointer;font-family:inherit;transition:all .15s}
+  .modebtn.active{background:var(--crimson);color:#fff;box-shadow:0 4px 12px rgba(242,29,36,.35)}
+
+  /* ---- Board ---- */
+  .board-frame{background:var(--emerald);border:3px solid rgba(200,242,228,.5);border-radius:20px;padding:10px;box-shadow:0 24px 50px rgba(0,0,0,.45), inset 0 0 0 2px rgba(0,59,47,.6);width:min(94vw,500px)}
+  #board{display:grid;gap:0;width:100%;border-radius:12px;overflow:hidden;background:var(--mint)}
+  .cell{position:relative;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;touch-action:manipulation}
+  .cell .q{font-size:clamp(20px,7.2vw,36px);line-height:1;pointer-events:none;animation:pop .18s ease-out}
+  .cell .x{font-size:clamp(15px,5vw,24px);font-weight:800;color:rgba(0,59,47,.55);pointer-events:none;animation:pop .12s ease-out}
+  .cell.queen{background:var(--crimson)!important}
+  .cell.queen .q{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+  .cell.clash{animation:shake .3s ease-in-out}
+  .cell.clash::after{content:"";position:absolute;inset:2px;border:3px solid var(--crimson);border-radius:8px;pointer-events:none}
+  .cell.hintflash{animation:hintpulse .9s ease-in-out 2}
+  @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  @keyframes hintpulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(242,29,36,0)}50%{box-shadow:inset 0 0 0 5px var(--crimson)}}
+
+  /* ---- Controls ---- */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  .btn{border:none;cursor:pointer;font-weight:800;font-size:15px;letter-spacing:.4px;padding:12px 18px;border-radius:14px;transition:all .15s;font-family:inherit}
+  .btn:active{transform:scale(.95)}
+  .btn.primary{background:var(--crimson);color:#fff;box-shadow:0 8px 20px rgba(242,29,36,.35)}
+  .btn.mint{background:var(--mint);color:var(--emerald)}
+  .btn.ghost{background:transparent;color:var(--mint);border:2px solid rgba(200,242,228,.5)}
+  .btn:disabled{opacity:.38;cursor:not-allowed;box-shadow:none}
+  .howto-link{margin-top:16px;background:none;border:none;color:rgba(200,242,228,.85);font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;font-family:inherit}
+  .foot{margin-top:22px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(200,242,228,.45);text-align:center}
+
+  /* ---- Modals ---- */
+  .overlay{position:fixed;inset:0;background:rgba(0,30,24,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:18px}
+  .overlay.show{display:flex}
+  .modal{background:var(--mint);color:var(--emerald);border-radius:22px;max-width:420px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 30px 60px rgba(0,0,0,.5);animation:pop .25s ease-out;max-height:88vh;overflow-y:auto}
+  .modal h2{font-size:30px;font-weight:900;letter-spacing:1px}
+  .modal h2 .red{color:var(--crimson)}
+  .modal p{font-size:15px;line-height:1.55;margin:10px 0}
+  .modal .stats{display:flex;gap:8px;justify-content:center;margin:14px 0}
+  .modal .stat{background:var(--emerald);color:var(--mint);border-radius:12px;padding:8px 14px;min-width:82px}
+  .modal .stat .k{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.7}
+  .modal .stat .v{display:block;font-size:19px;font-weight:800}
+  .modal .btnrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .modal .btn.em{background:var(--emerald);color:var(--mint)}
+  .rules{text-align:left;margin:12px auto 0;max-width:340px}
+  .rules li{font-size:14.5px;line-height:1.5;margin:7px 0 7px 18px}
+  .rules b{color:var(--crimson)}
+  .cycle{display:flex;gap:8px;justify-content:center;margin:14px 0 4px}
+  .cycle .step{background:var(--emerald);color:var(--mint);border-radius:12px;padding:10px 8px;width:96px;font-size:12.5px;font-weight:700;line-height:1.35}
+  .cycle .step span{display:block;font-size:22px;margin-bottom:4px}
+  .cycle .arrow{align-self:center;font-weight:900;color:var(--crimson);font-size:18px}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:30;display:none}
+</style>
+</head>
+<body>
+<div class="flow a"></div><div class="flow b"></div><div class="flow c"></div>
+<canvas id="confetti"></canvas>
+
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section class="view show d-easy" id="viewHome">
+    <div class="home-bg bg-easy"></div>
+    <div class="home-bg bg-normal"></div>
+    <div class="home-bg bg-hard"></div>
+    <header>
+      <div class="crown-top">👑</div>
+      <h1 class="title"><span class="w">QUEEN</span> <span class="r">GARDEN</span></h1>
+      <div class="tagline">One queen in every row, column &amp; garden</div>
+      <div class="rule-line"></div>
+    </header>
+
+    <div class="stage">
+      <div class="mascot-wrap">
+        <div class="mascot anim-bounce" id="mascot">
+          <div class="mascot-star"></div>
+          <div class="mascot-face" id="mascotFace">😆</div>
+        </div>
+        <div class="particles" id="particles"></div>
+      </div>
+      <div class="banner" id="diffBanner">EASY</div>
+    </div>
+
+    <div class="slider-block">
+      <div class="slider" id="diffSlider">
+        <div class="slider-fill" id="sliderFill"></div>
+        <div class="slider-knob" id="sliderKnob"></div>
+      </div>
+      <div class="slider-hint">Drag to select the difficulty</div>
+    </div>
+
+    <button class="btn playbtn" id="btnPlay">PLAY</button>
+    <button class="howto-link" data-how>How to Play</button>
+    <div class="foot">Queen Garden · A royal puzzle</div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section class="view" id="viewGame">
+    <div class="statusline">
+      <button class="backbtn" id="btnBackHome2" style="padding:0">‹ Home</button>
+      <span class="where" id="stWhere">Easy · Garden 1</span>
+      <span class="sp"></span>
+      <span class="item">⏱ <b id="stTime">0:00</b></span>
+      <span class="item">Moves <b id="stMoves">0</b></span>
+      <span class="item">👑 <b id="stQueens">0/5</b></span>
+    </div>
+    <div class="msgline" id="stMsg"></div>
+    <div class="modebar">
+      <button class="modebtn active" id="modeQueen">👑 Queen</button>
+      <button class="modebtn" id="modeMark">✕ Mark</button>
+    </div>
+    <div class="board-frame"><div id="board"></div></div>
+    <div class="controls">
+      <button class="btn mint" id="btnHint">Hint</button>
+      <button class="btn ghost" id="btnUndo">Undo</button>
+      <button class="btn ghost" id="btnReset">Reset</button>
+    </div>
+    <button class="howto-link" data-how>How to Play</button>
+  </section>
+</div>
+
+<!-- WIN POPUP -->
+<div class="overlay" id="winOverlay">
+  <div class="modal">
+    <div style="font-size:44px">👑</div>
+    <h2 id="winTitle">You <span class="red">Win!</span></h2>
+    <div class="winstars" id="winStars"></div>
+    <p id="winText">You placed every queen perfectly.</p>
+    <div class="stats">
+      <div class="stat"><span class="k">Garden</span><span class="v" id="winLevel">1</span></div>
+      <div class="stat"><span class="k">Time</span><span class="v" id="winTime">0:00</span></div>
+      <div class="stat"><span class="k">Moves</span><span class="v" id="winMoves">0</span></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnWinNext">Next Garden</button>
+      <button class="btn em" id="btnWinAgain">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOW TO PLAY POPUP -->
+<div class="overlay" id="howOverlay">
+  <div class="modal">
+    <h2>How to <span class="red">Play</span></h2>
+    <p>Place one queen in every row, every column and every coloured garden bed.</p>
+    <ul class="rules">
+      <li>Each <b>row</b> holds exactly 1 queen.</li>
+      <li>Each <b>column</b> holds exactly 1 queen.</li>
+      <li>Each <b>coloured region</b> holds exactly 1 queen.</li>
+      <li>Queens may <b>never touch</b> each other — not even diagonally.</li>
+      <li>Finish a garden to <b>unlock the next</b> one.</li>
+    </ul>
+    <div class="cycle">
+      <div class="step"><span>👑</span>Queen mode<br>Tap = queen</div>
+      <div class="arrow">·</div>
+      <div class="step"><span>✕</span>Mark mode<br>Tap = cross out</div>
+      <div class="arrow">·</div>
+      <div class="step"><span>↺</span>Tap again<br>Removes it</div>
+    </div>
+    <p>Switch between <b>👑 Queen</b> and <b>✕ Mark</b> with the buttons above the board. Use ✕ to cross out cells that cannot hold a queen. Stuck? Tap <b>Hint</b>. Made a mistake? Tap <b>Undo</b>.</p>
+    <div class="btnrow"><button class="btn primary" id="btnHowClose">Start Playing</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= QUEEN GARDEN v2 =================
+   Theme (UI chrome): Deep Emerald #003B2F · Soft Mint White #C8F2E4 · Crimson #F21D24.
+   Board regions use a separate professional pastel palette (per user request).
+   30 fixed gardens: Easy / Medium / Hard × 10. Each garden is generated from a
+   fixed seed, so every player gets the same gardens, and a garden only unlocks
+   after the previous one is finished. Every puzzle is solver-verified to have
+   exactly one solution. */
+
+var REGION_COLORS = [
+  "#F5D67B", /* warm sand yellow */
+  "#F2A7C3", /* rose pink */
+  "#9FD8C9", /* seafoam */
+  "#A7C7E7", /* powder blue */
+  "#C3B2E8", /* lavender */
+  "#F9B384", /* apricot */
+  "#B5DFB0", /* leaf green */
+  "#E8A2A2", /* muted coral */
+  "#8FD0D8", /* aqua */
+  "#D9C7A7"  /* taupe sand */
+];
+
+var DIFFS = [
+  {key:"easy",   name:"Easy",   icon:"🌱", sizes:[5,5,5,5,5,6,6,6,6,6]},
+  {key:"medium", name:"Normal", icon:"🌿", sizes:[6,6,6,6,6,7,7,7,7,7]},
+  {key:"hard",   name:"Hard",   icon:"🌳", sizes:[7,7,7,7,7,8,8,8,8,8]}
+];
+
+/* ---------------- Seeded RNG (fixed gardens for everyone) ---------------- */
+function seedFrom(str){
+  var h = 2166136261;
+  for(var i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shuffle(a, rand){
+  for(var i=a.length-1;i>0;i--){ var j = Math.floor(rand()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+
+/* ---------------- Puzzle generation (seeded) ---------------- */
+function placeQueens(n, rand){
+  var cols = [], used = {}, sol = [], i;
+  for(i=0;i<n;i++) cols.push(i);
+  function bt(r){
+    if(r===n) return true;
+    var order = shuffle(cols.slice(), rand);
+    for(var k=0;k<order.length;k++){
+      var c = order[k];
+      if(used[c]) continue;
+      if(r>0 && Math.abs(c - sol[r-1].c) <= 1) continue; /* touching (incl. diagonal) */
+      used[c]=true; sol.push({r:r,c:c});
+      if(bt(r+1)) return true;
+      used[c]=false; sol.pop();
+    }
+    return false;
+  }
+  bt(0);
+  return sol;
+}
+
+function growRegions(n, sol, rand){
+  var reg = [], r, c;
+  for(r=0;r<n;r++){ reg.push([]); for(c=0;c<n;c++) reg[r].push(-1); }
+  sol.forEach(function(q,i){ reg[q.r][q.c]=i; });
+  var left = n*n - n;
+  var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  while(left>0){
+    var frontier = [];
+    for(r=0;r<n;r++) for(c=0;c<n;c++){
+      if(reg[r][c]!==-1) continue;
+      var adj = [];
+      dirs.forEach(function(d){
+        var nr=r+d[0], nc=c+d[1];
+        if(nr>=0&&nr<n&&nc>=0&&nc<n&&reg[nr][nc]!==-1) adj.push(reg[nr][nc]);
+      });
+      if(adj.length) frontier.push({r:r,c:c,adj:adj});
+    }
+    if(!frontier.length) break;
+    var f = frontier[Math.floor(rand()*frontier.length)];
+    reg[f.r][f.c] = f.adj[Math.floor(rand()*f.adj.length)];
+    left--;
+  }
+  return reg;
+}
+
+function solveAll(reg, n, limit){
+  var usedCol = {}, usedReg = {}, sols = [], cols = [];
+  function bt(r){
+    if(sols.length>=limit) return;
+    if(r===n){ sols.push(cols.slice()); return; }
+    for(var c=0;c<n;c++){
+      var g = reg[r][c];
+      if(usedCol[c]||usedReg[g]) continue;
+      if(r>0 && Math.abs(c-cols[r-1])<=1) continue;
+      usedCol[c]=true; usedReg[g]=true; cols.push(c);
+      bt(r+1);
+      usedCol[c]=false; usedReg[g]=false; cols.pop();
+      if(sols.length>=limit) return;
+    }
+  }
+  bt(0);
+  return sols;
+}
+function countSolutions(reg, n, limit){ return solveAll(reg, n, limit).length; }
+
+function regionContiguous(reg, n, g){
+  var total = 0, start = null, r, c;
+  for(r=0;r<n;r++) for(c=0;c<n;c++) if(reg[r][c]===g){ total++; if(!start) start={r:r,c:c}; }
+  if(total<=1) return true;
+  var seen = {}, stack = [start]; seen[start.r+","+start.c]=true; var hit = 0;
+  while(stack.length){
+    var cur = stack.pop(); hit++;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
+      var nr=cur.r+d[0], nc=cur.c+d[1];
+      if(nr>=0&&nr<n&&nc>=0&&nc<n&&reg[nr][nc]===g&&!seen[nr+","+nc]){ seen[nr+","+nc]=true; stack.push({r:nr,c:nc}); }
+    });
+  }
+  return hit===total;
+}
+
+/* Break any second solution by moving one of its queen cells into a
+   neighbouring region; the intended solution always stays valid. */
+function makeUnique(reg, n, sol, rand){
+  var solSet = {};
+  sol.forEach(function(q){ solSet[q.r+","+q.c]=true; });
+  var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  for(var iter=0; iter<150; iter++){
+    var sols = solveAll(reg, n, 2);
+    if(sols.length===1) return true;
+    var alt = sols[1].map(function(c,r){ return {r:r,c:c}; });
+    var candidates = shuffle(alt.filter(function(q){ return !solSet[q.r+","+q.c]; }), rand);
+    var moved = false;
+    for(var i=0;i<candidates.length && !moved;i++){
+      var q = candidates[i], curReg = reg[q.r][q.c];
+      var targets = [];
+      dirs.forEach(function(d){
+        var nr=q.r+d[0], nc=q.c+d[1];
+        if(nr>=0&&nr<n&&nc>=0&&nc<n&&reg[nr][nc]!==curReg&&targets.indexOf(reg[nr][nc])===-1) targets.push(reg[nr][nc]);
+      });
+      targets = shuffle(targets, rand);
+      for(var j=0;j<targets.length;j++){
+        reg[q.r][q.c] = targets[j];
+        if(regionContiguous(reg,n,curReg) && regionContiguous(reg,n,targets[j])){ moved = true; break; }
+        reg[q.r][q.c] = curReg;
+      }
+    }
+    if(!moved) return false;
+  }
+  return solveAll(reg, n, 2).length===1;
+}
+
+function generatePuzzle(n, rand){
+  var sol = null, reg = null;
+  for(var attempt=0; attempt<60; attempt++){
+    sol = placeQueens(n, rand);
+    reg = growRegions(n, sol, rand);
+    if(makeUnique(reg, n, sol, rand)) return {regions:reg, solution:sol};
+  }
+  return {regions:reg, solution:sol};
+}
+
+function gardenPuzzle(diffKey, gardenIdx){
+  var diff = DIFFS.filter(function(d){ return d.key===diffKey; })[0];
+  var n = diff.sizes[gardenIdx];
+  var rand = mulberry32(seedFrom("queen-garden:" + diffKey + ":" + gardenIdx));
+  var p = generatePuzzle(n, rand);
+  var colors = shuffle(REGION_COLORS.slice(), rand).slice(0, n);
+  return {n:n, regions:p.regions, solution:p.solution, colors:colors};
+}
+
+/* ---------------- Progress (localStorage) ---------------- */
+var PKEY = "queen-garden-progress-v2";
+var progress = {easy:[], medium:[], hard:[]};
+try{
+  var saved = JSON.parse(localStorage.getItem(PKEY) || "null");
+  if(saved) progress = saved;
+}catch(e){}
+DIFFS.forEach(function(d){
+  if(!Array.isArray(progress[d.key])) progress[d.key] = [];
+  while(progress[d.key].length < 10) progress[d.key].push(false);
+});
+function saveProgress(){ try{ localStorage.setItem(PKEY, JSON.stringify(progress)); }catch(e){} }
+function isUnlocked(diffKey, idx){ return idx===0 || !!progress[diffKey][idx-1]; }
+function diffDone(diffKey){ return progress[diffKey].filter(Boolean).length; }
+
+/* ---------------- Navigation ---------------- */
+var views = {home:"viewHome", game:"viewGame"};
+function show(view){
+  Object.keys(views).forEach(function(k){
+    document.getElementById(views[k]).classList.toggle("show", k===view);
+  });
+  window.scrollTo(0,0);
+  if(view === "home") startParticles(); else stopParticles();
+}
+
+var cur = {diff:"easy", garden:0};
+
+/* ---------------- Home: mascot + difficulty slider + particles ---------------- */
+var DIFF_UI = [
+  {cls:"d-easy",   face:"😆", banner:"EASY",   anim:"anim-bounce", particle:"💚"},
+  {cls:"d-normal", face:"😊", banner:"NORMAL", anim:"anim-float",  particle:"⭐"},
+  {cls:"d-hard",   face:"😠", banner:"HARD",   anim:"anim-shake",  particle:"💢"}
+];
+var sliderIdx = 0, sliderPos = 0, sliderDragging = false;
+
+function applyDifficulty(idx){
+  sliderIdx = idx;
+  var home = document.getElementById("viewHome");
+  var ui = DIFF_UI[idx];
+  home.classList.remove("d-easy","d-normal","d-hard");
+  home.classList.add(ui.cls);
+  document.getElementById("diffBanner").textContent = ui.banner;
+  document.getElementById("mascotFace").textContent = ui.face;
+  var m = document.getElementById("mascot");
+  m.classList.remove("anim-bounce","anim-float","anim-shake");
+  m.classList.add(ui.anim);
+}
+
+function setSliderPos(p){
+  sliderPos = Math.max(0, Math.min(1, p));
+  document.getElementById("sliderKnob").style.left = (sliderPos*100) + "%";
+  document.getElementById("sliderFill").style.width = (sliderPos*100) + "%";
+  var idx = sliderPos < 0.25 ? 0 : (sliderPos < 0.75 ? 1 : 2);
+  if(idx !== sliderIdx) applyDifficulty(idx);
+}
+
+function sliderPoint(e){
+  var rect = document.getElementById("diffSlider").getBoundingClientRect();
+  setSliderPos((e.clientX - rect.left) / rect.width);
+}
+var sliderEl = document.getElementById("diffSlider");
+sliderEl.addEventListener("pointerdown", function(e){
+  sliderDragging = true;
+  sliderEl.classList.remove("snapping");
+  try{ sliderEl.setPointerCapture(e.pointerId); }catch(err){}
+  sliderPoint(e);
+  e.preventDefault();
+});
+sliderEl.addEventListener("pointermove", function(e){ if(sliderDragging) sliderPoint(e); });
+function sliderRelease(){
+  if(!sliderDragging) return;
+  sliderDragging = false;
+  sliderEl.classList.add("snapping");
+  setSliderPos(sliderIdx * 0.5);
+  setTimeout(function(){ sliderEl.classList.remove("snapping"); }, 280);
+}
+sliderEl.addEventListener("pointerup", sliderRelease);
+sliderEl.addEventListener("pointercancel", sliderRelease);
+
+document.getElementById("btnPlay").addEventListener("click", function(){
+  startCurrent(DIFFS[sliderIdx].key);
+});
+
+/* Particles: a fresh pair every 1.5s while the home screen is visible */
+var particleTimer = null;
+function spawnParticles(){
+  var layer = document.getElementById("particles");
+  if(!layer) return;
+  for(var i=0;i<2;i++){
+    var s = document.createElement("span");
+    s.className = "particle";
+    s.textContent = DIFF_UI[sliderIdx].particle;
+    s.style.left = (12 + Math.random()*68) + "%";
+    s.style.fontSize = (18 + Math.random()*12) + "px";
+    s.style.animationDuration = (2 + Math.random()*0.7) + "s";
+    layer.appendChild(s);
+    (function(el){ setTimeout(function(){ el.remove(); }, 2900); })(s);
+  }
+}
+function startParticles(){
+  if(particleTimer) return;
+  spawnParticles();
+  particleTimer = setInterval(spawnParticles, 1500);
+}
+function stopParticles(){
+  if(particleTimer){ clearInterval(particleTimer); particleTimer = null; }
+}
+
+function renderHome(){
+  var idx = DIFFS.findIndex(function(d){ return d.key === cur.diff; });
+  if(idx < 0) idx = 0;
+  applyDifficulty(idx);
+  sliderEl.classList.add("snapping");
+  setSliderPos(idx * 0.5);
+  setTimeout(function(){ sliderEl.classList.remove("snapping"); }, 280);
+  show("home");
+}
+
+/* No list page: tapping a difficulty starts its current garden directly —
+   the first unfinished one, or Garden 1 when replaying a finished set. */
+function startCurrent(diffKey){
+  var idx = 0;
+  for(var i=0;i<10;i++){ if(!progress[diffKey][i]){ idx = i; break; } if(i===9) idx = 0; }
+  startGarden(diffKey, idx);
+}
+
+/* ---------------- Game ---------------- */
+var G = {
+  n:5, regions:[], solution:[], colors:[], cells:[],
+  moves:0, seconds:0, timerId:null, started:false, won:false, history:[], hints:0, mode:"queen"
+};
+var boardEl = document.getElementById("board");
+
+function startGarden(diffKey, gardenIdx){
+  cur.diff = diffKey; cur.garden = gardenIdx;
+  var p = gardenPuzzle(diffKey, gardenIdx);
+  G.n = p.n; G.regions = p.regions; G.solution = p.solution; G.colors = p.colors;
+  resetBoard();
+  show("game");
+  render();
+}
+
+function resetBoard(){
+  G.cells = [];
+  for(var r=0;r<G.n;r++){ G.cells.push([]); for(var c=0;c<G.n;c++) G.cells[r].push(0); }
+  G.moves = 0; G.seconds = 0; G.started = false; G.won = false; G.history = []; G.hints = 0;
+  setMode("queen");
+  stopTimer();
+  document.getElementById("winOverlay").classList.remove("show");
+  document.getElementById("stMsg").classList.remove("show");
+  updateStatus();
+}
+
+function borderFor(r,c,side){
+  var n = G.n, g = G.regions[r][c], thick = "3px solid #003B2F", thin = "1px solid rgba(0,59,47,0.22)";
+  if(side==="top")    return (r===0 || G.regions[r-1][c]!==g) ? thick : thin;
+  if(side==="bottom") return (r===n-1 || G.regions[r+1][c]!==g) ? thick : thin;
+  if(side==="left")   return (c===0 || G.regions[r][c-1]!==g) ? thick : thin;
+  return (c===n-1 || G.regions[r][c+1]!==g) ? thick : thin;
+}
+
+function clashSet(){
+  var queens = [];
+  for(var r=0;r<G.n;r++) for(var c=0;c<G.n;c++) if(G.cells[r][c]===2) queens.push({r:r,c:c});
+  var bad = {};
+  queens.forEach(function(a){
+    queens.forEach(function(b){
+      if(a===b) return;
+      if(a.r===b.r || a.c===b.c || G.regions[a.r][a.c]===G.regions[b.r][b.c] ||
+         (Math.abs(a.r-b.r)<=1 && Math.abs(a.c-b.c)<=1)) bad[a.r+","+a.c]=true;
+    });
+  });
+  return {queens:queens, bad:bad};
+}
+
+function render(){
+  var n = G.n, cs = clashSet();
+  boardEl.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+  boardEl.innerHTML = "";
+  for(var r=0;r<n;r++) for(var c=0;c<n;c++){
+    (function(r,c){
+      var d = document.createElement("div");
+      d.className = "cell";
+      d.style.background = G.colors[G.regions[r][c]];
+      d.style.borderTop = borderFor(r,c,"top");
+      d.style.borderBottom = borderFor(r,c,"bottom");
+      d.style.borderLeft = borderFor(r,c,"left");
+      d.style.borderRight = borderFor(r,c,"right");
+      var v = G.cells[r][c];
+      if(v===1) d.innerHTML = '<span class="x">✕</span>';
+      if(v===2){
+        d.classList.add("queen");
+        d.innerHTML = '<span class="q">👑</span>';
+        if(cs.bad[r+","+c]) d.classList.add("clash");
+      }
+      d.addEventListener("click", function(){ onTap(r,c); });
+      boardEl.appendChild(d);
+    })(r,c);
+  }
+  updateStatus(cs.queens.length);
+  /* All queens placed but something clashes: say so clearly, so the player
+     knows exactly why the garden is not finished yet. */
+  var msg = document.getElementById("stMsg");
+  if(cs.queens.length === G.n && Object.keys(cs.bad).length > 0){
+    msg.textContent = "Almost there! All " + G.n + " queens are placed, but the red-ringed queens are clashing — queens in the same row, column or colour, or touching, cannot stay. Fix them to finish.";
+    msg.classList.add("show");
+  } else {
+    msg.classList.remove("show");
+  }
+}
+
+function fmt(s){ return Math.floor(s/60) + ":" + ("0"+(s%60)).slice(-2); }
+function updateStatus(qcount){
+  if(typeof qcount !== "number"){
+    qcount = 0;
+    for(var r=0;r<G.n;r++) for(var c=0;c<G.n;c++) if(G.cells[r][c]===2) qcount++;
+  }
+  var d = DIFFS.filter(function(x){ return x.key===cur.diff; })[0];
+  document.getElementById("stWhere").textContent = d.name + " · Garden " + (cur.garden+1);
+  document.getElementById("stTime").textContent = fmt(G.seconds);
+  document.getElementById("stMoves").textContent = G.moves;
+  document.getElementById("stQueens").textContent = qcount + "/" + G.n;
+}
+
+function startTimer(){
+  if(G.timerId) return;
+  G.timerId = setInterval(function(){
+    G.seconds++;
+    document.getElementById("stTime").textContent = fmt(G.seconds);
+  }, 1000);
+}
+function stopTimer(){ if(G.timerId){ clearInterval(G.timerId); G.timerId = null; } }
+
+function setCell(r,c,val){
+  var prev = G.cells[r][c];
+  if(prev===val) return null;
+  G.cells[r][c] = val;
+  return {r:r,c:c,prev:prev,next:val};
+}
+
+function setMode(m){
+  G.mode = m;
+  document.getElementById("modeQueen").classList.toggle("active", m==="queen");
+  document.getElementById("modeMark").classList.toggle("active", m==="mark");
+}
+document.getElementById("modeQueen").addEventListener("click", function(){ setMode("queen"); });
+document.getElementById("modeMark").addEventListener("click", function(){ setMode("mark"); });
+
+function onTap(r,c){
+  if(G.won) return;
+  if(!G.started){ G.started = true; startTimer(); }
+  var v = G.cells[r][c], next;
+  if(G.mode === "queen"){
+    next = (v === 2) ? 0 : 2;          /* one tap places a queen; tapping it again removes it */
+  } else {
+    if(v === 2) return;                /* mark mode never touches a placed queen */
+    next = (v === 1) ? 0 : 1;          /* one tap crosses out; tapping again clears */
+  }
+  var change = setCell(r,c,next);
+  if(change){ G.history.push([change]); G.moves++; }
+  render();
+  checkWin();
+}
+
+function checkWin(){
+  var cs = clashSet();
+  if(cs.queens.length === G.n && Object.keys(cs.bad).length === 0){
+    G.won = true;
+    stopTimer();
+    progress[cur.diff][cur.garden] = true;
+    saveProgress();
+    var d = DIFFS.filter(function(x){ return x.key===cur.diff; })[0];
+    var hasNext = cur.garden < 9;
+    var praise = ["🎉 Brilliant!", "🌟 Superb!", "👑 Royal Work!", "🎉 Well Done!", "🌸 Beautiful!"];
+    document.getElementById("winTitle").innerHTML = hasNext
+      ? praise[cur.garden % praise.length]
+      : "🏆 " + d.name + " Complete!";
+    var starCount = G.hints === 0 ? 3 : (G.hints === 1 ? 2 : 1);
+    var starsHtml = "";
+    for(var s=0;s<3;s++) starsHtml += '<span class="' + (s<starCount ? "on" : "off") + '">★</span>';
+    document.getElementById("winStars").innerHTML = starsHtml;
+    document.getElementById("winLevel").textContent = (cur.garden+1) + " · " + G.n + "×" + G.n;
+    document.getElementById("winTime").textContent = fmt(G.seconds);
+    document.getElementById("winMoves").textContent = G.moves;
+    var nextBtn = document.getElementById("btnWinNext");
+    nextBtn.textContent = hasNext ? "Next Garden ›" : "Back to Home";
+    document.getElementById("winText").textContent = hasNext
+      ? "You cleared " + d.name + " · Garden " + (cur.garden+1) + "! Garden " + (cur.garden+2) + " is now unlocked."
+      : "You finished all the " + d.name + " gardens. Royal work, gardener!";
+    setTimeout(function(){
+      document.getElementById("winOverlay").classList.add("show");
+      confettiBurst();
+    }, 350);
+  }
+}
+
+/* ---------------- Buttons ---------------- */
+document.getElementById("btnBackHome2").addEventListener("click", function(){ stopTimer(); renderHome(); });
+document.getElementById("btnReset").addEventListener("click", function(){ resetBoard(); render(); });
+document.getElementById("btnUndo").addEventListener("click", function(){
+  if(G.won) return;
+  var action = G.history.pop();
+  if(!action) return;
+  action.forEach(function(ch){ G.cells[ch.r][ch.c] = ch.prev; });
+  render();
+});
+document.getElementById("btnHint").addEventListener("click", function(){
+  if(G.won) return;
+  if(!G.started){ G.started = true; startTimer(); }
+  var solSet = {};
+  G.solution.forEach(function(q){ solSet[q.r+","+q.c]=true; });
+  var target = null, r, c;
+  outer:
+  for(r=0;r<G.n;r++) for(c=0;c<G.n;c++){
+    if(G.cells[r][c]===2 && !solSet[r+","+c]){ target = {r:r,c:c,val:0}; break outer; }
+  }
+  if(!target){
+    for(var i=0;i<G.solution.length;i++){
+      var q = G.solution[i];
+      if(G.cells[q.r][q.c]!==2){ target = {r:q.r,c:q.c,val:2}; break; }
+    }
+  }
+  if(!target) return;
+  G.hints++;
+  var ch = setCell(target.r, target.c, target.val);
+  if(ch) G.history.push([ch]);
+  render();
+  var el = boardEl.children[target.r * G.n + target.c];
+  if(el) el.classList.add("hintflash");
+  checkWin();
+});
+document.getElementById("btnWinNext").addEventListener("click", function(){
+  if(cur.garden < 9) startGarden(cur.diff, cur.garden+1);
+  else renderHome();
+});
+document.getElementById("btnWinAgain").addEventListener("click", function(){ startGarden(cur.diff, cur.garden); });
+Array.prototype.forEach.call(document.querySelectorAll("[data-how]"), function(b){
+  b.addEventListener("click", function(){ document.getElementById("howOverlay").classList.add("show"); });
+});
+document.getElementById("btnHowClose").addEventListener("click", function(){
+  document.getElementById("howOverlay").classList.remove("show");
+});
+
+/* ---------------- Confetti (mint family) ---------------- */
+function confettiBurst(){
+  var cv = document.getElementById("confetti"), ctx = cv.getContext("2d");
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  cv.style.display = "block";
+  var colours = ["#C8F2E4","#C8F2E4","#C8F2E4","rgba(200,242,228,0.75)","rgba(200,242,228,0.5)","#003B2F"];
+  var parts = [];
+  for(var i=0;i<160;i++){
+    parts.push({
+      x: Math.random()*cv.width, y: -20 - Math.random()*cv.height*0.35,
+      w: 6+Math.random()*7, h: 8+Math.random()*9,
+      vy: 2.2+Math.random()*3.2, vx: -1.2+Math.random()*2.4,
+      rot: Math.random()*Math.PI, vr: -0.12+Math.random()*0.24,
+      col: colours[Math.floor(Math.random()*colours.length)]
+    });
+  }
+  var start = Date.now();
+  (function frame(){
+    var t = Date.now()-start;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(function(p){
+      p.y += p.vy; p.x += p.vx + Math.sin((t/300)+(p.rot*5))*0.6; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    });
+    if(t < 2800) requestAnimationFrame(frame);
+    else { ctx.clearRect(0,0,cv.width,cv.height); cv.style.display = "none"; }
+  })();
+}
+
+/* ---------------- Go ---------------- */
+renderHome();
+</script>
+</body>
+</html>
