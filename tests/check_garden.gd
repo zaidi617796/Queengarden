@@ -150,5 +150,34 @@ func _init() -> void:
 	var done := GardenPuzzle.done_units(cc, ureg, 5, {})
 	check((done["rows"] as Dictionary).has(2) and (done["cols"] as Dictionary).has(2), "done units: queen row/col complete")
 
+	# 6) Daily challenge — deterministic, solver-verified unique, streak math
+	var dp1 := Daily.puzzle_for_date("2026-12-01")
+	var dp2 := Daily.puzzle_for_date("2026-12-01")
+	check(not dp1.is_empty() and (dp1["regions"] as Array).size() == Daily.SIZE, "daily: 7x7 puzzle generated")
+	check(str(dp1["regions"]) == str(dp2["regions"]) and str(dp1["solution"]) == str(dp2["solution"]), "daily: same date = same puzzle")
+	var dres := GardenPuzzle.solve_all(dp1["regions"], Daily.SIZE, 2)
+	check(not bool(dres["blown"]) and (dres["sols"] as Array).size() == 1 and GardenPuzzle._same_sol(dres["sols"][0], dp1["solution"]), "daily: exactly one solution (solver verified)")
+	var dst := Daily.updated_daily({"streak": 0, "last_done": "", "history": {}}, "2026-12-01")
+	check(int(dst["streak"]) == 1, "daily: first completion streak = 1")
+	dst = Daily.updated_daily(dst, "2026-12-02")
+	check(int(dst["streak"]) == 2, "daily: consecutive day streak = 2")
+	dst = Daily.updated_daily(dst, "2026-12-02")
+	check(int(dst["streak"]) == 2 and Daily.done_on(dst, "2026-12-02"), "daily: same day twice — no double count")
+	dst = Daily.updated_daily(dst, "2026-12-05")
+	check(int(dst["streak"]) == 1, "daily: gap resets streak to 1")
+	check(Daily.live_streak(dst, "2026-12-06") == 1 and Daily.live_streak(dst, "2026-12-08") == 0, "daily: live streak kal tak zinda, phir 0")
+	var seven := Daily.last_seven(dst, "2026-12-05")
+	check(seven.size() == 7 and bool(seven[6]["today"]) and bool(seven[6]["done"]), "daily: last-seven calendar shape")
+
+	# 7) i18n — dono languages; coach/teacher strings bilkul nahi
+	check(L.lookup("en", "play") == "Play" and L.lookup("ur", "play") == "کھیلیں", "i18n: play EN/UR")
+	check(L.lookup("ur", "hint") == "اشارہ" and L.lookup("en", "daily") == "Daily Challenge", "i18n: hint/daily EN/UR")
+	var no_coach := true
+	for lang in ["en", "ur"]:
+		for k in (L.STR[lang] as Dictionary).keys():
+			if String(k).contains("coach") or String(k).contains("teach"):
+				no_coach = false
+	check(no_coach, "i18n: coach/teacher strings maujood nahi")
+
 	print("RESULT: %d passed, %d failed" % [passes, failures])
 	quit(1 if failures > 0 else 0)

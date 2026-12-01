@@ -37,7 +37,7 @@ func _run() -> void:
 	# Hint ek queen place karta hai
 	game._on_hint()
 	await process_frame
-	print("SMOKE HINT: queens=", GardenPuzzle.queen_positions(game.cells, game.n).size(), " used_hint=", game.used_hint)
+	print("SMOKE HINT: queens=", GardenPuzzle.queen_positions(game.cells, game.n).size(), " hints_used=", game.hints_used)
 	# Level 10 (sab se bara board)
 	main._on_level_selected(9)
 	await process_frame
@@ -45,5 +45,26 @@ func _run() -> void:
 	await process_frame
 	game = main.screens["game"]
 	print("SMOKE L10: n=", game.n, " regions=", game.regions.size())
+	# Screens: menu / levels / game / howto / settings sab maujood
+	print("SMOKE SCREENS: ", main.screens.keys())
+	# Resume round-trip (set -> persist -> reload -> get -> clear)
+	var fake := {"regions": [[0]], "solution": [0], "cells": [[2]], "moves": 3, "clashes": 1, "seconds": 42, "hints": 1}
+	save_node.set_resume(4, fake)
+	save_node.load_data()
+	var back_res: Dictionary = save_node.get_resume(4)
+	print("SMOKE RESUME: moves=", back_res.get("moves", -1), " cells=", back_res.get("cells", []))
+	save_node.clear_resume(4)
+	print("SMOKE RESUME CLEARED: ", save_node.get_resume(4).is_empty())
+	# Daily challenge: start, solution bharo, jeet record hoti hai
+	main._on_daily()
+	await process_frame
+	await process_frame
+	game = main.screens["game"]
+	print("SMOKE DAILY: n=", game.n, " daily_mode=", game.daily_mode, " regions=", game.regions.size())
+	for r in game.n:
+		game.cells[r][int(game.solution[r])] = 2
+	game._check_win()
+	await process_frame
+	print("SMOKE DAILY DONE: last_done=", save_node.daily.get("last_done", ""), " streak=", save_node.daily.get("streak", 0))
 	print("SMOKE OK")
 	quit(0)
