@@ -6,28 +6,24 @@ config_version=5
 [application]
 
 config/name="Garden Queens"
-config/description="A calm logic garden — one queen in every row, column and colour bed, and none of them touching."
-run/main_scene="res://main.tscn"
+run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
-config/icon="res://icon.svg"
-boot_splash/bg_color=Color(1, 0.973, 0.925, 1)
+config/icon="res://assets/home_art.png"
+boot_splash/bg_color=Color(0.804, 0.922, 0.753, 1)
 
 [autoload]
 
-Save="*res://scripts/save_data.gd"
-Audio="*res://scripts/audio_manager.gd"
+GameState="*res://autoload/game_state.gd"
 
 [display]
 
-window/size/viewport_width=720
-window/size/viewport_height=1280
-window/handheld/orientation="portrait"
+window/size/viewport_width=360
+window/size/viewport_height=640
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation="portrait"
 
 [rendering]
 
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
-environment/defaults/default_clear_color=Color(0.976, 0.961, 0.906, 1)
