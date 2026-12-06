@@ -19,8 +19,10 @@ const STR := {
         "coach1": "Tap a square to place a crown - one in every row, column & colour",
         "coachclash": "Crowns can't touch - not even diagonally!",
         "daily": "Daily Challenge", "level": "Level", "garden": "Garden", "bloom": "Gardens in Bloom",
-        "alldone": "All 20 Gardens Complete!", "timeLbl": "Time", "movesLbl": "Moves", "gardensWord": "Gardens",
-        "gameover": "Game Over", "again": "Play Again", "gameoverline": "Sad! Lives are over"
+        "alldone": "All Gardens Complete!", "timeLbl": "Time", "movesLbl": "Moves", "gardensWord": "Gardens",
+        "gameover": "Game Over", "again": "Play Again", "gameoverline": "Sad! Lives are over",
+        "blooms": "The garden blooms!", "replay": "Replay", "levels": "Levels",
+        "play": "Play", "dailyBtn": "Daily Garden", "bosswin": "Boss Garden Cleared!", "map": "Garden Map"
     },
     "ur": {
         "tagline": "ہر قطار، کالم اور رنگ کے بستر میں ایک ملکہ۔",
@@ -39,8 +41,10 @@ const STR := {
         "coach1": "کسی خانے پر ٹیپ کر کے ملکہ رکھیں — ہر قطار، کالم اور رنگ میں صرف ایک",
         "coachclash": "ملیکائیں چھو نہیں سکتیں — ترچھی بھی نہیں!",
         "daily": "روزانہ چیلنج", "level": "لیول", "garden": "باغ", "bloom": "کھلے ہوئے باغ",
-        "alldone": "سارے 20 باغ مکمل!", "timeLbl": "وقت", "movesLbl": "چالیں", "gardensWord": "باغ",
-        "gameover": "کھیل ختم", "again": "دوبارہ کھیلیں", "gameoverline": "Sad! Lives are over"
+        "alldone": "سارے باغ مکمل!", "timeLbl": "وقت", "movesLbl": "چالیں", "gardensWord": "باغ",
+        "gameover": "کھیل ختم", "again": "دوبارہ کھیلیں", "gameoverline": "Sad! Lives are over",
+        "blooms": "باغ کھل گیا!", "replay": "دوبارہ کھیلیں", "levels": "لیولز",
+        "play": "کھیلیں", "dailyBtn": "روزانہ باغ", "bosswin": "باس باغ مکمل!", "map": "باغ کا نقشہ"
     }
 }
 

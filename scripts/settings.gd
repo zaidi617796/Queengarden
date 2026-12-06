@@ -8,6 +8,7 @@ var note_lbl: Label
 var lang_label: Label
 var lang_btns := {}
 var toggles := {}
+var return_to := "home"
 
 func _set_ignore(c: Control) -> void:
     c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -36,7 +37,7 @@ func _ready() -> void:
     back_btn = Button.new()
     back_btn.text = "‹"
     back_btn.custom_minimum_size = Vector2(44, 44)
-    back_btn.pressed.connect(func() -> void: GameState.play("click"); GameState.go("home"))
+    back_btn.pressed.connect(func() -> void: GameState.play("click"); GameState.go(return_to))
     top.add_child(back_btn)
     title_lbl = GameState.make_label("", 20, Color.BLACK, true)
     title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -123,7 +124,8 @@ func _set_lang(l: String) -> void:
     GameState.play("click")
     refresh()
 
-func on_show(_payload: Dictionary) -> void:
+func on_show(payload: Dictionary) -> void:
+    return_to = str(payload.get("from", "home"))
     refresh()
 
 func _refresh_toggles(animate: bool) -> void:

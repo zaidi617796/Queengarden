@@ -17,11 +17,7 @@ var toast_wrap: CenterContainer
 var toast_panel: PanelContainer
 var toast_lbl: Label
 var toast_tween: Tween
-var pause_overlay: Control
-var pause_panel: PanelContainer
-var pause_title: Label
-var pause_btns := {}
-var win_card: Control
+var bottom_btns: Array[Button] = []
 var over_card: Control
 
 var cur := {}
@@ -33,11 +29,12 @@ var seconds_f := 0.0
 var last_sec := -1
 var lives := 3
 var won := false
+var win_reward := 0
 var over := false
 var flash := false
 var is_daily := false
-var cur_diff := "easy"
-var cur_idx := 1
+var cur_level := 0
+var cur_kind := "easy"
 var cells := {}
 
 var heart_red: Texture2D
@@ -80,7 +77,7 @@ func _ready() -> void:
     pause_btn = Button.new()
     pause_btn.custom_minimum_size = Vector2(44, 44)
     var ptr := TextureRect.new()
-    ptr.texture = load("res://assets/pause.png")
+    ptr.texture = load("res://assets/gear.png")
     ptr.set_anchors_preset(Control.PRESET_CENTER)
     ptr.custom_minimum_size = Vector2(22, 22)
     ptr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -89,7 +86,7 @@ func _ready() -> void:
     pause_btn.add_child(ptr)
     ptr.position = Vector2(11, 11)
     ptr.size = Vector2(22, 22)
-    pause_btn.pressed.connect(func() -> void: GameState.play("click"); pause_overlay.visible = true)
+    pause_btn.pressed.connect(func() -> void: GameState.play("click"); GameState.go("settings", {"from": "game"}))
     top.add_child(pause_btn)
 
     var lh := HBoxContainer.new()
@@ -158,12 +155,29 @@ func _ready() -> void:
     fm.add_child(grid)
     arc.add_child(frame)
 
+    var bottom := HBoxContainer.new()
+    bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+    bottom.add_theme_constant_override("separation", 18)
+    v.add_child(bottom)
+    for spec in [["bulb", "hint"], ["undo", "undo"], ["trash", "clear"]]:
+        var bb := Button.new()
+        bb.custom_minimum_size = Vector2(48, 48)
+        bb.focus_mode = Control.FOCUS_NONE
+        var ic := TextureRect.new()
+        ic.texture = load("res://assets/" + str(spec[0]) + ".png")
+        ic.set_anchors_preset(Control.PRESET_CENTER)
+        ic.custom_minimum_size = Vector2(27, 27)
+        ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        bb.add_child(ic)
+        ic.position = Vector2(10.5, 10.5)
+        ic.size = Vector2(27, 27)
+        bb.pressed.connect(_on_bottom_btn.bind(str(spec[1])))
+        bottom.add_child(bb)
+        bottom_btns.append(bb)
+
     _build_toast()
-    _build_pause()
-    win_card = (load("res://scenes/win_card.tscn") as PackedScene).instantiate()
-    add_child(win_card)
-    win_card.connect("next_pressed", _on_win_next)
-    win_card.connect("home_pressed", func() -> void: GameState.go("home"))
     over_card = (load("res://scenes/game_over_card.tscn") as PackedScene).instantiate()
     add_child(over_card)
     over_card.connect("again_pressed", func() -> void: do_restart())
@@ -201,87 +215,47 @@ func show_toast(text: String) -> void:
     toast_tween.tween_property(toast_panel, "modulate:a", 0.0, 0.4)
     toast_tween.tween_callback(func() -> void: toast_panel.visible = false)
 
-func _build_pause() -> void:
-    pause_overlay = Control.new()
-    pause_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-    pause_overlay.visible = false
-    add_child(pause_overlay)
-    var dim := ColorRect.new()
-    dim.color = Color(0.08, 0.06, 0.04, 0.55)
-    dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-    pause_overlay.add_child(dim)
-    var cc := CenterContainer.new()
-    cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-    pause_overlay.add_child(cc)
-    pause_panel = PanelContainer.new()
-    pause_panel.custom_minimum_size = Vector2(300, 0)
-    cc.add_child(pause_panel)
-    var pm := MarginContainer.new()
-    pm.add_theme_constant_override("margin_left", 20)
-    pm.add_theme_constant_override("margin_right", 20)
-    pm.add_theme_constant_override("margin_top", 18)
-    pm.add_theme_constant_override("margin_bottom", 18)
-    pause_panel.add_child(pm)
-    var pv := VBoxContainer.new()
-    pv.add_theme_constant_override("separation", 9)
-    pm.add_child(pv)
-    pause_title = GameState.make_label("", 21, Color.BLACK, true)
-    pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    pv.add_child(pause_title)
-    for key in ["resume", "hint", "undo", "clear", "restart", "end"]:
-        var b := Button.new()
-        b.custom_minimum_size = Vector2(0, 52)
-        b.pressed.connect(_on_pause_btn.bind(key))
-        pv.add_child(b)
-        pause_btns[key] = b
-
-func _on_pause_btn(key: String) -> void:
-    pause_overlay.visible = false
+func _on_bottom_btn(key: String) -> void:
     GameState.play("click")
     match key:
-        "resume":
-            pass
         "hint":
             do_hint()
         "undo":
             do_undo()
         "clear":
             do_clear()
-        "restart":
-            do_restart()
-        "end":
-            GameState.go("home")
 
 func on_show(payload: Dictionary) -> void:
     if payload.has("daily"):
         open_daily()
-    elif payload.has("idx"):
-        open_level(str(payload.get("diff", GameState.diff)), int(payload["idx"]))
+    elif payload.has("level"):
+        open_level(int(payload["level"]))
     elif cur.is_empty() or won or over:
-        open_level(GameState.diff, GameState.current_level(GameState.diff))
+        open_level(GameState.current_level())
     else:
         refresh_palette()
 
 func palette_now() -> Dictionary:
-    return GameState.palette("med" if is_daily else cur_diff)
+    return GameState.palette(cur_kind)
 
 func open_daily() -> void:
     is_daily = true
+    cur_level = 0
+    cur_kind = "med"
     var pool: Array = GameState.puzzles.get("daily", [])
     if pool.is_empty():
         return
     var rec: Dictionary = pool[GameState.daily_index()]
     _setup(rec, GameState.t("daily"))
 
-func open_level(d: String, idx: int) -> void:
+func open_level(n: int) -> void:
     is_daily = false
-    cur_diff = d
-    cur_idx = idx
-    var list: Array = GameState.puzzles.get(d, [])
-    if list.is_empty() or idx < 1 or idx > list.size():
+    var info := GameState.level_info(n)
+    if info.is_empty():
         return
-    var rec: Dictionary = list[idx - 1]
-    _setup(rec, "%s %d · %s" % [GameState.t("level"), idx, GameState.lvl_name(d, idx - 1)])
+    cur_level = n
+    cur_kind = str(info.get("kind", "easy"))
+    _setup(info, "%s %d · %s" % [GameState.t("level"), n, GameState.level_name(n)])
 
 func _setup(rec: Dictionary, title: String) -> void:
     cur = PuzzleLogic.parse_puzzle(rec)
@@ -317,24 +291,13 @@ func refresh_palette() -> void:
     clash_v.add_theme_color_override("font_color", Color.html("E23B2E"))
     frame.add_theme_stylebox_override("panel", GameState.flat(pal["frame"], 20))
     toast_panel.add_theme_stylebox_override("panel", GameState.flat(pal["accdark"], 14))
-    pause_panel.add_theme_stylebox_override("panel", GameState.flat(pal["surface"], 22))
-    pause_title.text = GameState.t("paused")
-    pause_title.add_theme_color_override("font_color", pal["ink"])
-    var labels := {"resume": GameState.t("resume"), "undo": GameState.t("undo"), "clear": GameState.t("clear"), "restart": GameState.t("restart"), "end": GameState.t("end")}
-    for k in labels.keys():
-        var b: Button = pause_btns[k]
-        b.text = labels[k]
-        GameState.style_button(b, pal["surface"], pal["accdark"], 16, 14)
-    var hb: Button = pause_btns["hint"]
-    hb.text = GameState.t("hint") + " · 20"
-    GameState.style_button(hb, pal["start2"], pal["startink"], 16, 14)
-    var rb: Button = pause_btns["resume"]
-    GameState.style_button(rb, pal["accdark"], Color.WHITE, 16, 14)
+    for bb in bottom_btns:
+        GameState.style_button(bb, pal["surface"], pal["ink"], 16, 14)
 
 func region_color_map() -> Array:
     var order := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     var rng := RandomNumberGenerator.new()
-    var seed_val := cur_idx * 31 + (7 if cur_diff == "easy" else (13 if cur_diff == "med" else 21))
+    var seed_val := cur_level * 31 + 7
     if is_daily:
         seed_val = 500 + GameState.daily_index()
     rng.seed = seed_val
@@ -453,7 +416,7 @@ func update_stats() -> void:
     clash_v.text = str(PuzzleLogic.clash_pairs(crowns))
 
 func _process(delta: float) -> void:
-    if cur.is_empty() or won or over or pause_overlay.visible or not visible:
+    if cur.is_empty() or won or over or not visible:
         return
     seconds_f += delta
     if int(seconds_f) != last_sec:
@@ -518,6 +481,7 @@ func check_win() -> void:
     if not PuzzleLogic.is_win(crowns, cur["reg"], int(cur["n"])):
         return
     won = true
+    win_reward = 0
     var star_count := 3 if hints_used == 0 else (2 if hints_used == 1 else 1)
     GameState.play("win")
     GameState.vibrate(200)
@@ -535,17 +499,20 @@ func check_win() -> void:
             GameState.save_game()
         sub = "%s\n%s %s · %s %d" % [GameState.t("daily"), GameState.t("timeLbl"), fmt_time(int(seconds_f)), GameState.t("movesLbl"), moves]
     else:
-        var old := int(GameState.stars[cur_diff].get(cur_idx, 0))
+        var old := int(GameState.level_stars.get(cur_level, 0))
         if star_count > old:
-            GameState.stars[cur_diff][cur_idx] = star_count
+            GameState.level_stars[cur_level] = star_count
+        var reward := 0
+        if old == 0:
+            reward = 20 if cur_kind == "boss" else 10
+            GameState.coins += reward
         GameState.save_game()
         GameState.emit_signal("progress_changed")
-        sub = "%s %d · %s\n%s %s · %s %d" % [GameState.t("level"), cur_idx, GameState.lvl_name(cur_diff, cur_idx - 1), GameState.t("timeLbl"), fmt_time(int(seconds_f)), GameState.t("movesLbl"), moves]
-    var has_next := (not is_daily) and cur_idx < 20
-    get_tree().create_timer(0.4).timeout.connect(func() -> void: win_card.show_card(star_count, sub, has_next, palette_now()))
-
-func _on_win_next() -> void:
-    open_level(cur_diff, cur_idx + 1)
+        sub = "%s %d · %s\n%s %s · %s %d" % [GameState.t("level"), cur_level, GameState.level_name(cur_level), GameState.t("timeLbl"), fmt_time(int(seconds_f)), GameState.t("movesLbl"), moves]
+        win_reward = reward
+    var has_next := (not is_daily) and cur_level < 90
+    var payload := {"stars": star_count, "moves": moves, "time": fmt_time(int(seconds_f)), "has_next": has_next, "level": cur_level, "daily": is_daily, "boss": (not is_daily) and cur_kind == "boss", "reward": win_reward}
+    get_tree().create_timer(0.4).timeout.connect(func() -> void: GameState.go("win", payload))
 
 func do_hint() -> void:
     if cur.is_empty() or won or over or flash:

@@ -3,9 +3,9 @@ extends Control
 var screens := {}
 
 func _ready() -> void:
-    screens = {"home": $Home, "game": $Game, "levels": $Levels, "settings": $Settings}
+    screens = {"splash": $Splash, "home": $Home, "game": $Game, "levels": $Levels, "settings": $Settings, "win": $Win}
     GameState.navigate.connect(_on_navigate)
-    _show("home", {})
+    _show("splash", {})
 
 func _on_navigate(screen_id: String, payload: Dictionary) -> void:
     _show(screen_id, payload)

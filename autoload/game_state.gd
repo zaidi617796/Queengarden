@@ -10,7 +10,8 @@ const DIFFS := ["easy", "med", "hard"]
 const PALETTES := {
     "easy": {"bg": "CDEBC0", "ink": "17352A", "sub": "5F7A63", "surface": "F8FCF4", "start1": "2FBF71", "start2": "1E9E57", "startink": "FFFFFF", "frame": "0E5A41", "accdark": "0B4A38", "edge": "146C43"},
     "med": {"bg": "FFE9A8", "ink": "4A3200", "sub": "8A6D1F", "surface": "FFFBEB", "start1": "FFC53D", "start2": "F59E0B", "startink": "4A3200", "frame": "8A5A12", "accdark": "8A5A12", "edge": "B25F0E"},
-    "hard": {"bg": "F8C3BC", "ink": "4A0E0E", "sub": "8C4A42", "surface": "FFF6F3", "start1": "FF5A3C", "start2": "D92B1F", "startink": "FFFFFF", "frame": "7E2015", "accdark": "8C2418", "edge": "A11F14"}
+    "hard": {"bg": "F8C3BC", "ink": "4A0E0E", "sub": "8C4A42", "surface": "FFF6F3", "start1": "FF5A3C", "start2": "D92B1F", "startink": "FFFFFF", "frame": "7E2015", "accdark": "8C2418", "edge": "A11F14"},
+    "boss": {"bg": "FFF6D8", "ink": "5A4300", "sub": "9A7B24", "surface": "FFFBEB", "start1": "FFC53D", "start2": "E8A90C", "startink": "4A3200", "frame": "C79A1B", "accdark": "8A6D1F", "edge": "B25F0E"}
 }
 
 const REGION_COLORS := ["F5C93F", "F78FB0", "93D95F", "5FCDBD", "82B4F5", "B388EB", "FFB26B", "F28B82", "D4E157", "C7A17A"]
@@ -18,12 +19,14 @@ const REGION_COLORS := ["F5C93F", "F78FB0", "93D95F", "5FCDBD", "82B4F5", "B388E
 var coins := 250
 var diff := "easy"
 var stars := {"easy": {}, "med": {}, "hard": {}}
-var settings := {"sound": true, "vibration": true, "cross": false, "lang": "en"}
+var settings := {"sound": true, "vibration": true, "cross": true, "lang": "en"}
 var daily := {"done": "", "last": "", "streak": 0}
 var seen := false
 var seen_clash := false
 
 var puzzles := {}
+var levels90: Array = []
+var level_stars := {}
 var font_main: Font
 var font_bold: Font
 var players := {}
@@ -73,6 +76,22 @@ func _load_puzzles() -> void:
         var parsed = JSON.parse_string(f.get_as_text())
         if parsed is Dictionary:
             puzzles = parsed
+    var f2 := FileAccess.open("res://data/levels90.json", FileAccess.READ)
+    if f2:
+        var p2 = JSON.parse_string(f2.get_as_text())
+        if p2 is Array:
+            levels90 = p2
+
+func level_info(n: int) -> Dictionary:
+    if n < 1 or n > levels90.size():
+        return {}
+    return levels90[n - 1]
+
+func level_name(n: int) -> String:
+    var info := level_info(n)
+    if info.is_empty():
+        return ""
+    return str(info.get("name_ur" if str(settings["lang"]) == "ur" else "name", ""))
 
 func t(key: String) -> String:
     return I18n.txt(str(settings["lang"]), key)
@@ -82,7 +101,11 @@ func lvl_name(d: String, idx: int) -> String:
 
 func palette(d: String = "") -> Dictionary:
     var out := {}
-    var src: Dictionary = PALETTES[d if d != "" else diff]
+    var key := d
+    if key == "":
+        var info := level_info(current_level())
+        key = str(info.get("kind", "easy")) if not info.is_empty() else "easy"
+    var src: Dictionary = PALETTES[key]
     for k in src.keys():
         out[k] = Color.html(str(src[k]))
     return out
@@ -120,25 +143,23 @@ func style_button(b: Button, bg: Color, fg: Color, size: int, radius: int, bold:
 func go(screen_id: String, payload: Dictionary = {}) -> void:
     emit_signal("navigate", screen_id, payload)
 
-func current_level(d: String) -> int:
-    for i in range(1, 21):
-        if int(stars[d].get(i, 0)) == 0:
+func current_level() -> int:
+    for i in range(1, 91):
+        if int(level_stars.get(i, 0)) == 0:
             return i
-    return 20
+    return 90
 
 func completed_count() -> int:
     var c := 0
-    for d in DIFFS:
-        for k in stars[d].keys():
-            if int(stars[d][k]) > 0:
-                c += 1
+    for k in level_stars.keys():
+        if int(level_stars[k]) > 0:
+            c += 1
     return c
 
 func total_stars() -> int:
     var c := 0
-    for d in DIFFS:
-        for k in stars[d].keys():
-            c += int(stars[d][k])
+    for k in level_stars.keys():
+        c += int(level_stars[k])
     return c
 
 func today_str() -> String:
@@ -157,7 +178,7 @@ func daily_index() -> int:
 
 func save_game() -> void:
     var data := {
-        "coins": coins, "diff": diff, "stars": stars, "settings": settings,
+        "coins": coins, "levels": level_stars, "settings": settings, "cross_v2": true, "sys90": true,
         "daily": daily, "seen": seen, "seen_clash": seen_clash
     }
     var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -187,6 +208,13 @@ func load_game() -> void:
         if se.has(k):
             settings[k] = se[k]
     settings.erase("music")
+    if not bool(parsed.get("cross_v2", false)):
+        settings["cross"] = true
+    var lv: Dictionary = parsed.get("levels", {})
+    var conv2 := {}
+    for k in lv.keys():
+        conv2[int(k)] = int(lv[k])
+    level_stars = conv2
     var da: Dictionary = parsed.get("daily", {})
     for k in daily.keys():
         if da.has(k):
