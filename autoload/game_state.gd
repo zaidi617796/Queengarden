@@ -19,7 +19,7 @@ const REGION_COLORS := ["F5C93F", "F78FB0", "93D95F", "5FCDBD", "82B4F5", "B388E
 var coins := 250
 var diff := "easy"
 var stars := {"easy": {}, "med": {}, "hard": {}}
-var settings := {"sound": true, "vibration": true, "cross": true, "lang": "en"}
+var settings := {"sound": true, "vibration": true, "cross": false, "lang": "en"}
 var daily := {"done": "", "last": "", "streak": 0}
 var seen := false
 var seen_clash := false
@@ -178,7 +178,7 @@ func daily_index() -> int:
 
 func save_game() -> void:
     var data := {
-        "coins": coins, "levels": level_stars, "settings": settings, "cross_v2": true, "sys90": true,
+        "coins": coins, "levels": level_stars, "settings": settings, "cross_v3": true, "sys90": true,
         "daily": daily, "seen": seen, "seen_clash": seen_clash
     }
     var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -208,8 +208,9 @@ func load_game() -> void:
         if se.has(k):
             settings[k] = se[k]
     settings.erase("music")
-    if not bool(parsed.get("cross_v2", false)):
-        settings["cross"] = true
+    var cross_reset := not bool(parsed.get("cross_v3", false))
+    if cross_reset:
+        settings["cross"] = false
     var lv: Dictionary = parsed.get("levels", {})
     var conv2 := {}
     for k in lv.keys():
@@ -221,3 +222,5 @@ func load_game() -> void:
             daily[k] = da[k]
     seen = bool(parsed.get("seen", false))
     seen_clash = bool(parsed.get("seen_clash", false))
+    if cross_reset:
+        save_game()

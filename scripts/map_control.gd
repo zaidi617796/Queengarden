@@ -5,8 +5,8 @@ signal node_chosen(idx)
 signal node_locked
 
 const TOP := 40.0
-const STEP := 96.0
-const NODE := 64.0
+const STEP := 84.0
+const NODE := 48.0
 const TOTAL := 90
 
 var points: Array[Vector2] = []
@@ -60,36 +60,36 @@ func rebuild(w: float) -> void:
             bgc = Color.html("E8A90C") if is_boss else Color.html("FFC53D")
         else:
             bgc = Color.html("D9CFBC")
-        GameState.style_button(b, bgc, Color.WHITE, 20, 32)
+        GameState.style_button(b, bgc, Color.WHITE, 16, 24)
         if st > 0:
             var ic := TextureRect.new()
             ic.texture = crown_tex if is_boss else flower_tex
-            ic.custom_minimum_size = Vector2(36, 36)
+            ic.custom_minimum_size = Vector2(28, 28)
             ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
             ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
             ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
             ic.set_anchors_preset(Control.PRESET_CENTER)
             b.add_child(ic)
-            ic.position = Vector2(14, 8)
-            ic.size = Vector2(36, 36)
+            ic.position = Vector2(10, 3)
+            ic.size = Vector2(28, 28)
             var sh := HBoxContainer.new()
             sh.alignment = BoxContainer.ALIGNMENT_CENTER
             sh.add_theme_constant_override("separation", 1)
             sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
             sh.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-            sh.position = Vector2(10, 44)
-            sh.size = Vector2(44, 12)
+            sh.position = Vector2(6, 33)
+            sh.size = Vector2(36, 10)
             for sm in 3:
                 var sr := TextureRect.new()
                 sr.texture = gold_tex if sm < st else grey_tex
-                sr.custom_minimum_size = Vector2(11, 11)
+                sr.custom_minimum_size = Vector2(9, 9)
                 sr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
                 sr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
                 sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
                 sh.add_child(sr)
             b.add_child(sh)
         elif is_cur:
-            var num := GameState.make_label(str(n), 20, Color.WHITE, true)
+            var num := GameState.make_label(str(n), 16, Color.WHITE, true)
             num.set_anchors_preset(Control.PRESET_FULL_RECT)
             num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
             num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -98,14 +98,14 @@ func rebuild(w: float) -> void:
         else:
             var lk := TextureRect.new()
             lk.texture = lock_tex
-            lk.custom_minimum_size = Vector2(26, 26)
+            lk.custom_minimum_size = Vector2(20, 20)
             lk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
             lk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
             lk.mouse_filter = Control.MOUSE_FILTER_IGNORE
             lk.set_anchors_preset(Control.PRESET_CENTER)
             b.add_child(lk)
-            lk.position = Vector2(19, 19)
-            lk.size = Vector2(26, 26)
+            lk.position = Vector2(14, 14)
+            lk.size = Vector2(20, 20)
         b.pressed.connect(_on_node.bind(n, locked))
         add_child(b)
         if is_cur:

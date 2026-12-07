@@ -18,6 +18,7 @@ var toast_panel: PanelContainer
 var toast_lbl: Label
 var toast_tween: Tween
 var bottom_btns: Array[Button] = []
+var bottom_lbls: Array[Label] = []
 var over_card: Control
 
 var cur := {}
@@ -56,6 +57,14 @@ func _ready() -> void:
     margin.add_theme_constant_override("margin_right", 16)
     margin.add_theme_constant_override("margin_top", 12)
     margin.add_theme_constant_override("margin_bottom", 16)
+    var safe := DisplayServer.get_display_safe_area()
+    var phys := DisplayServer.window_get_size()
+    if phys.y > 0 and safe.size.y > 0 and get_viewport_rect().size.y > 0.0:
+        var scale_y := float(phys.y) / get_viewport_rect().size.y
+        if scale_y > 0.0:
+            var inset := int(round(float(phys.y - safe.position.y - safe.size.y) / scale_y))
+            if inset > 16:
+                margin.add_theme_constant_override("margin_bottom", inset + 6)
     add_child(margin)
     var v := VBoxContainer.new()
     v.add_theme_constant_override("separation", 10)
@@ -65,27 +74,40 @@ func _ready() -> void:
     top.add_theme_constant_override("separation", 8)
     v.add_child(top)
     back_btn = Button.new()
-    back_btn.text = "‹"
     back_btn.custom_minimum_size = Vector2(44, 44)
+    back_btn.focus_mode = Control.FOCUS_NONE
+    var bcc := CenterContainer.new()
+    bcc.set_anchors_preset(Control.PRESET_FULL_RECT)
+    bcc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    back_btn.add_child(bcc)
+    var bic := TextureRect.new()
+    bic.texture = load("res://assets/back.png")
+    bic.custom_minimum_size = Vector2(24, 24)
+    bic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    bic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    bic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    bcc.add_child(bic)
     back_btn.pressed.connect(func() -> void: GameState.play("click"); GameState.go("levels"))
     top.add_child(back_btn)
-    title_lbl = GameState.make_label("", 19, Color.BLACK, true)
+    title_lbl = GameState.make_label("", 22, Color.BLACK, true)
     title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     top.add_child(title_lbl)
     pause_btn = Button.new()
     pause_btn.custom_minimum_size = Vector2(44, 44)
-    var ptr := TextureRect.new()
-    ptr.texture = load("res://assets/gear.png")
-    ptr.set_anchors_preset(Control.PRESET_CENTER)
-    ptr.custom_minimum_size = Vector2(22, 22)
-    ptr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    ptr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    ptr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    pause_btn.add_child(ptr)
-    ptr.position = Vector2(11, 11)
-    ptr.size = Vector2(22, 22)
+    pause_btn.focus_mode = Control.FOCUS_NONE
+    var gcc := CenterContainer.new()
+    gcc.set_anchors_preset(Control.PRESET_FULL_RECT)
+    gcc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    pause_btn.add_child(gcc)
+    var gic := TextureRect.new()
+    gic.texture = load("res://assets/gear.png")
+    gic.custom_minimum_size = Vector2(24, 24)
+    gic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    gic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    gic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    gcc.add_child(gic)
     pause_btn.pressed.connect(func() -> void: GameState.play("click"); GameState.go("settings", {"from": "game"}))
     top.add_child(pause_btn)
 
@@ -110,9 +132,9 @@ func _ready() -> void:
         p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         var sv := VBoxContainer.new()
         sv.add_theme_constant_override("separation", 0)
-        var nm := GameState.make_label("", 10, Color.BLACK, true)
+        var nm := GameState.make_label("", 13, Color.BLACK, true)
         nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        var vl := GameState.make_label("", 17, Color.BLACK, true)
+        var vl := GameState.make_label("", 20, Color.BLACK, true)
         vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         sv.add_child(nm)
         sv.add_child(vl)
@@ -150,8 +172,8 @@ func _ready() -> void:
     fm.add_theme_constant_override("margin_bottom", 12)
     frame.add_child(fm)
     grid = GridContainer.new()
-    grid.add_theme_constant_override("h_separation", 3)
-    grid.add_theme_constant_override("v_separation", 3)
+    grid.add_theme_constant_override("h_separation", 0)
+    grid.add_theme_constant_override("v_separation", 0)
     fm.add_child(grid)
     arc.add_child(frame)
 
@@ -163,19 +185,29 @@ func _ready() -> void:
         var bb := Button.new()
         bb.custom_minimum_size = Vector2(48, 48)
         bb.focus_mode = Control.FOCUS_NONE
+        var cc2 := CenterContainer.new()
+        cc2.set_anchors_preset(Control.PRESET_FULL_RECT)
+        cc2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        bb.add_child(cc2)
         var ic := TextureRect.new()
         ic.texture = load("res://assets/" + str(spec[0]) + ".png")
-        ic.set_anchors_preset(Control.PRESET_CENTER)
-        ic.custom_minimum_size = Vector2(27, 27)
+        ic.custom_minimum_size = Vector2(24, 24)
         ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
         ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        bb.add_child(ic)
-        ic.position = Vector2(10.5, 10.5)
-        ic.size = Vector2(27, 27)
+        cc2.add_child(ic)
         bb.pressed.connect(_on_bottom_btn.bind(str(spec[1])))
-        bottom.add_child(bb)
+        var vb := VBoxContainer.new()
+        vb.add_theme_constant_override("separation", 2)
+        bb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        vb.add_child(bb)
+        var bl := GameState.make_label(GameState.t(str(spec[1])), 15, Color.BLACK, true)
+        bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        bl.set_meta("key", str(spec[1]))
+        vb.add_child(bl)
+        bottom.add_child(vb)
         bottom_btns.append(bb)
+        bottom_lbls.append(bl)
 
     _build_toast()
     over_card = (load("res://scenes/game_over_card.tscn") as PackedScene).instantiate()
@@ -284,7 +316,7 @@ func refresh_palette() -> void:
     GameState.style_button(pause_btn, pal["surface"], pal["ink"], 16, 22)
     for i in stat_panels.size():
         stat_panels[i].add_theme_stylebox_override("panel", GameState.flat(pal["surface"], 14))
-        stat_names[i].add_theme_color_override("font_color", pal["sub"])
+        stat_names[i].add_theme_color_override("font_color", pal["ink"])
     time_v.add_theme_color_override("font_color", pal["ink"])
     moves_v.add_theme_color_override("font_color", pal["ink"])
     queens_v.add_theme_color_override("font_color", pal["ink"])
@@ -293,6 +325,9 @@ func refresh_palette() -> void:
     toast_panel.add_theme_stylebox_override("panel", GameState.flat(pal["accdark"], 14))
     for bb in bottom_btns:
         GameState.style_button(bb, pal["surface"], pal["ink"], 16, 14)
+    for bl in bottom_lbls:
+        bl.text = GameState.t(str(bl.get_meta("key")))
+        bl.add_theme_color_override("font_color", pal["ink"])
 
 func region_color_map() -> Array:
     var order := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
@@ -308,6 +343,24 @@ func region_color_map() -> Array:
         order[j] = tmp
     return order
 
+func cell_box(col: Color, r: int, c: int, dark := false) -> StyleBoxFlat:
+    var reg: Array = cur["reg"]
+    var n: int = cur["n"]
+    var me: int = int(reg[r][c])
+    var sb := StyleBoxFlat.new()
+    sb.bg_color = col.darkened(0.07) if dark else col
+    sb.border_color = Color(0, 0, 0, 0.20)
+    sb.border_width_left = 1 if (c == 0 or int(reg[r][c - 1]) != me) else 0
+    sb.border_width_right = 1 if (c == n - 1 or int(reg[r][c + 1]) != me) else 0
+    sb.border_width_top = 1 if (r == 0 or int(reg[r - 1][c]) != me) else 0
+    sb.border_width_bottom = 1 if (r == n - 1 or int(reg[r + 1][c]) != me) else 0
+    sb.corner_radius_top_left = 0
+    sb.corner_radius_top_right = 0
+    sb.corner_radius_bottom_left = 0
+    sb.corner_radius_bottom_right = 0
+    sb.shadow_size = 0
+    return sb
+
 func build_board() -> void:
     for ch in grid.get_children():
         ch.queue_free()
@@ -316,9 +369,9 @@ func build_board() -> void:
     grid.columns = n
     var vw := get_viewport_rect().size.x
     var content_w := vw - 32.0
-    var cell: float = floor((content_w - 24.0 - float(n - 1) * 3.0) / float(n))
-    var crown_sz: float = cell * 0.74
-    var xfont: int = int(cell * 0.52)
+    var cell: float = floor((content_w - 24.0) / float(n))
+    var crown_sz: float = cell * 0.90
+    var xfont: int = maxi(16, int(cell * 0.52))
     var cmap := region_color_map()
     cur["cmap"] = cmap
     var reg: Array = cur["reg"]
@@ -329,9 +382,9 @@ func build_board() -> void:
             b.custom_minimum_size = Vector2(cell, cell)
             b.focus_mode = Control.FOCUS_NONE
             var col := Color.html(GameState.REGION_COLORS[int(cmap[int(reg[r][c])])])
-            b.add_theme_stylebox_override("normal", GameState.flat(col, 5))
-            b.add_theme_stylebox_override("hover", GameState.flat(col, 5))
-            b.add_theme_stylebox_override("pressed", GameState.flat(col.darkened(0.07), 5))
+            b.add_theme_stylebox_override("normal", cell_box(col, r, c))
+            b.add_theme_stylebox_override("hover", cell_box(col, r, c))
+            b.add_theme_stylebox_override("pressed", cell_box(col, r, c, true))
             b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
             var cc := CenterContainer.new()
             cc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -345,7 +398,7 @@ func build_board() -> void:
             ctr.mouse_filter = Control.MOUSE_FILTER_IGNORE
             ctr.visible = false
             cc.add_child(ctr)
-            var xl := GameState.make_label("×", xfont, Color(0, 0, 0, 0.42), true)
+            var xl := GameState.make_label("×", xfont, Color(0, 0, 0, 0.55), true)
             xl.set_anchors_preset(Control.PRESET_FULL_RECT)
             xl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
             xl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -354,7 +407,16 @@ func build_board() -> void:
             b.add_child(xl)
             b.pressed.connect(_on_cell.bind(r, c))
             grid.add_child(b)
-            cells[PuzzleLogic.key_of(r, c)] = {"btn": b, "crown": ctr, "x": xl, "col": col}
+            cells[PuzzleLogic.key_of(r, c)] = {"btn": b, "crown": ctr, "x": xl, "col": col, "r": r, "c": c}
+
+func cell_box_queen(col: Color, r: int, c: int) -> StyleBoxFlat:
+    var sb := cell_box(col, r, c)
+    sb.border_color = Color(1.0, 0.78, 0.30, 0.85)
+    sb.border_width_left = 2
+    sb.border_width_right = 2
+    sb.border_width_top = 2
+    sb.border_width_bottom = 2
+    return sb
 
 func render() -> void:
     if cur.is_empty():
@@ -395,11 +457,14 @@ func render() -> void:
         (cell["crown"] as TextureRect).visible = has
         var b := cell["btn"] as Button
         if clash_set.has(key):
-            b.add_theme_stylebox_override("normal", GameState.flat(Color.html("FFD9D2"), 5))
-            b.add_theme_stylebox_override("hover", GameState.flat(Color.html("FFD9D2"), 5))
+            b.add_theme_stylebox_override("normal", cell_box(Color.html("FFD9D2"), int(cell["r"]), int(cell["c"])))
+            b.add_theme_stylebox_override("hover", cell_box(Color.html("FFD9D2"), int(cell["r"]), int(cell["c"])))
+        elif has:
+            b.add_theme_stylebox_override("normal", cell_box_queen(cell["col"], int(cell["r"]), int(cell["c"])))
+            b.add_theme_stylebox_override("hover", cell_box_queen(cell["col"], int(cell["r"]), int(cell["c"])))
         else:
-            b.add_theme_stylebox_override("normal", GameState.flat(cell["col"], 5))
-            b.add_theme_stylebox_override("hover", GameState.flat(cell["col"], 5))
+            b.add_theme_stylebox_override("normal", cell_box(cell["col"], int(cell["r"]), int(cell["c"])))
+            b.add_theme_stylebox_override("hover", cell_box(cell["col"], int(cell["r"]), int(cell["c"])))
         (cell["x"] as Label).visible = attacked.has(key) and not has
 
 func render_hearts() -> void:
@@ -444,7 +509,7 @@ func _on_cell(r: int, c: int) -> void:
         render()
         update_stats()
         var cell: Dictionary = cells[k]
-        (cell["btn"] as Button).add_theme_stylebox_override("normal", GameState.flat(Color.html("FF6B57"), 5))
+        (cell["btn"] as Button).add_theme_stylebox_override("normal", cell_box(Color.html("FF6B57"), r, c))
         (cell["crown"] as TextureRect).modulate = Color(1, 0.4, 0.35)
         GameState.play("error")
         GameState.vibrate(90)
