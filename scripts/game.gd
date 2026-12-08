@@ -1,5 +1,19 @@
 extends Control
 
+class GridLines:
+    extends Control
+    var n := 5
+    func _draw() -> void:
+        if n < 2:
+            return
+        var cell: float = floor(size.x / float(n))
+        var col := Color(0, 0, 0, 0.10)
+        for i in range(1, n):
+            var p: float = cell * float(i)
+            draw_line(Vector2(p, 0), Vector2(p, cell * float(n)), col, 1.0)
+            draw_line(Vector2(0, p), Vector2(cell * float(n), p), col, 1.0)
+
+
 var bg: ColorRect
 var title_lbl: Label
 var back_btn: Button
@@ -13,6 +27,7 @@ var queens_v: Label
 var clash_v: Label
 var frame: PanelContainer
 var grid: GridContainer
+var grid_lines: Control
 var toast_wrap: CenterContainer
 var toast_panel: PanelContainer
 var toast_lbl: Label
@@ -175,6 +190,9 @@ func _ready() -> void:
     grid.add_theme_constant_override("h_separation", 0)
     grid.add_theme_constant_override("v_separation", 0)
     fm.add_child(grid)
+    grid_lines = GridLines.new()
+    grid_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    fm.add_child(grid_lines)
     arc.add_child(frame)
 
     var bottom := HBoxContainer.new()
@@ -367,6 +385,9 @@ func build_board() -> void:
     cells = {}
     var n: int = cur["n"]
     grid.columns = n
+    if grid_lines:
+        grid_lines.n = n
+        grid_lines.queue_redraw()
     var vw := get_viewport_rect().size.x
     var content_w := vw - 32.0
     var cell: float = floor((content_w - 24.0) / float(n))

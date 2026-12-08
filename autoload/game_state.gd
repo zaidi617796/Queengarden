@@ -16,7 +16,7 @@ const PALETTES := {
 
 const REGION_COLORS := ["F5C93F", "F78FB0", "93D95F", "5FCDBD", "82B4F5", "B388EB", "FFB26B", "F28B82", "D4E157", "C7A17A"]
 
-var coins := 250
+var coins := 1000
 var diff := "easy"
 var stars := {"easy": {}, "med": {}, "hard": {}}
 var settings := {"sound": true, "vibration": true, "cross": false, "lang": "en"}
@@ -29,6 +29,7 @@ var levels90: Array = []
 var level_stars := {}
 var font_main: Font
 var font_bold: Font
+var font_xbold: Font
 var players := {}
 
 func _ready() -> void:
@@ -50,6 +51,11 @@ func _build_fonts() -> void:
     fvb.base_font = nunito
     fvb.variation_opentype = {"wght": 900.0}
     font_bold = fvb
+    var fvx := FontVariation.new()
+    fvx.base_font = nunito
+    fvx.variation_opentype = {"wght": 900.0}
+    fvx.variation_embolden = 0.9
+    font_xbold = fvx
 
 func _build_audio() -> void:
     for name in ["pop", "error", "win", "click"]:
@@ -178,7 +184,7 @@ func daily_index() -> int:
 
 func save_game() -> void:
     var data := {
-        "coins": coins, "levels": level_stars, "settings": settings, "cross_v3": true, "sys90": true,
+        "coins": coins, "levels": level_stars, "settings": settings, "cross_v3": true, "sys90": true, "coins1000_v1": true,
         "daily": daily, "seen": seen, "seen_clash": seen_clash
     }
     var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -194,7 +200,9 @@ func load_game() -> void:
     var parsed = JSON.parse_string(f.get_as_text())
     if not (parsed is Dictionary):
         return
-    coins = int(parsed.get("coins", 250))
+    coins = int(parsed.get("coins", 1000))
+    if not bool(parsed.get("coins1000_v1", false)) and coins == 250:
+        coins = 1000
     diff = str(parsed.get("diff", "easy"))
     var st: Dictionary = parsed.get("stars", {})
     for d in DIFFS:
