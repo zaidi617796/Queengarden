@@ -48,6 +48,10 @@ var won := false
 var win_reward := 0
 var over := false
 var flash := false
+var press_key := ""
+var press_msec := 0
+var longpress_key := ""
+var longpress_msec := 0
 var is_daily := false
 var cur_level := 0
 var cur_kind := "easy"
@@ -427,6 +431,8 @@ func build_board() -> void:
             xl.visible = false
             b.add_child(xl)
             b.pressed.connect(_on_cell.bind(r, c))
+            b.button_down.connect(_on_cell_down.bind(r, c))
+            b.button_up.connect(_on_cell_up.bind(r, c))
             grid.add_child(b)
             cells[PuzzleLogic.key_of(r, c)] = {"btn": b, "crown": ctr, "x": xl, "col": col, "r": r, "c": c}
 
@@ -450,7 +456,7 @@ func render() -> void:
         for j in range(i + 1, keys.size()):
             var a := PuzzleLogic.parse_key(str(keys[i]))
             var b := PuzzleLogic.parse_key(str(keys[j]))
-            if PuzzleLogic.is_touching(int(a[0]), int(a[1]), int(b[0]), int(b[1])):
+            if PuzzleLogic.is_touching(int(a[0]), int(a[1]), int(b[0]), int(b[1])) or int(reg[int(a[0])][int(a[1])]) == int(reg[int(b[0])][int(b[1])]):
                 clash_set[str(keys[i])] = true
                 clash_set[str(keys[j])] = true
     var attacked := {}
@@ -499,30 +505,45 @@ func update_stats() -> void:
     time_v.text = fmt_time(int(seconds_f))
     moves_v.text = str(moves)
     queens_v.text = "%d/%d" % [crowns.size(), int(cur["n"])]
-    clash_v.text = str(PuzzleLogic.clash_pairs(crowns))
+    clash_v.text = str(PuzzleLogic.clash_pairs(crowns, cur["reg"]))
 
 func _process(delta: float) -> void:
-    if cur.is_empty() or won or over or not visible:
+    if cur.is_empty() or won or over or flash:
+        return
+    if press_key != "" and crowns.has(press_key) and Time.get_ticks_msec() - press_msec >= 450:
+        history.append(crowns.duplicate())
+        crowns.erase(press_key)
+        moves += 1
+        longpress_key = press_key
+        longpress_msec = Time.get_ticks_msec()
+        press_key = ""
+        GameState.vibrate(30)
+        render()
+        update_stats()
+    if not visible:
         return
     seconds_f += delta
     if int(seconds_f) != last_sec:
         last_sec = int(seconds_f)
         time_v.text = fmt_time(last_sec)
 
+func _on_cell_down(r: int, c: int) -> void:
+    press_key = PuzzleLogic.key_of(r, c)
+    press_msec = Time.get_ticks_msec()
+
+func _on_cell_up(_r: int, _c: int) -> void:
+    press_key = ""
+
 func _on_cell(r: int, c: int) -> void:
     if cur.is_empty() or won or over or flash:
         return
     var k := PuzzleLogic.key_of(r, c)
+    if k == longpress_key and Time.get_ticks_msec() - longpress_msec < 400:
+        return
     if crowns.has(k):
-        history.append(crowns.duplicate())
-        crowns.erase(k)
-        moves += 1
-        GameState.vibrate(10)
-        render()
-        update_stats()
         return
     moves += 1
-    if PuzzleLogic.would_clash(crowns, r, c):
+    if PuzzleLogic.would_clash(crowns, r, c, cur["reg"]):
         lives -= 1
         render_hearts()
         crowns[k] = 1

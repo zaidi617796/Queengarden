@@ -26,14 +26,16 @@ static func parse_key(key: String) -> Array:
 static func is_touching(r1: int, c1: int, r2: int, c2: int) -> bool:
     return r1 == r2 or c1 == c2 or maxi(abs(r1 - r2), abs(c1 - c2)) < 2
 
-static func would_clash(crowns: Dictionary, r: int, c: int) -> bool:
+static func would_clash(crowns: Dictionary, r: int, c: int, reg: Array = []) -> bool:
     for key in crowns.keys():
         var p := parse_key(str(key))
         if is_touching(r, c, int(p[0]), int(p[1])):
             return true
+        if not reg.is_empty() and int(reg[r][c]) == int(reg[int(p[0])][int(p[1])]):
+            return true
     return false
 
-static func clash_pairs(crowns: Dictionary) -> int:
+static func clash_pairs(crowns: Dictionary, reg: Array = []) -> int:
     var keys := crowns.keys()
     var pairs := 0
     for i in keys.size():
@@ -41,6 +43,8 @@ static func clash_pairs(crowns: Dictionary) -> int:
             var a := parse_key(str(keys[i]))
             var b := parse_key(str(keys[j]))
             if is_touching(int(a[0]), int(a[1]), int(b[0]), int(b[1])):
+                pairs += 1
+            elif not reg.is_empty() and int(reg[int(a[0])][int(a[1])]) == int(reg[int(b[0])][int(b[1])]):
                 pairs += 1
     return pairs
 
