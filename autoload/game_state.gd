@@ -14,7 +14,7 @@ const PALETTES := {
     "boss": {"bg": "FFF6D8", "ink": "5A4300", "sub": "9A7B24", "surface": "FFFBEB", "start1": "FFC53D", "start2": "E8A90C", "startink": "4A3200", "frame": "C79A1B", "accdark": "8A6D1F", "edge": "B25F0E"}
 }
 
-const REGION_COLORS := ["F5C93F", "F78FB0", "93D95F", "5FCDBD", "82B4F5", "B388EB", "FFB26B", "F28B82", "D4E157", "C7A17A"]
+const REGION_COLORS := ["F9DC6B", "F2A0B5", "93D68A", "5FCFC0", "82BDF0", "BFA0E8", "FFA94D", "FF7F6B", "C9E265", "DE8BD0"]
 
 var coins := 1000
 var diff := "easy"
